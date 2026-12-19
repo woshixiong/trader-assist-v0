@@ -88,7 +88,22 @@ def qualify(
         config_status = PASS
     except (OSError, tomllib.TOMLDecodeError) as exc:
         config, config_status = {}, f"FAIL:{exc}"
+    try:
+        manifest = json.loads(
+            (repository / "governance/ACTIVE_GOVERNANCE_MANIFEST.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        defaults = manifest["codex"]["default_model"]
+        model, effort = defaults["model"], defaults["reasoning"]
+        if not isinstance(model, str) or not model or not isinstance(effort, str) or not effort:
+            raise ValueError("active manifest model contract is incomplete")
+        model_contract = {"status": PASS, "evidence": "active governance manifest"}
+    except (OSError, ValueError, KeyError, TypeError):
+        model = effort = ""
+        model_contract = {"status": "FAIL", "evidence": "active manifest model contract invalid"}
     checks: dict[str, dict[str, str]] = {
+        "model_contract": model_contract,
         "codex_version": probe(["codex", "--version"]),
         "resume_syntax": probe(["codex", "exec", "resume", "--help"]),
         "config_parse": {
@@ -97,13 +112,14 @@ def qualify(
         },
         "primary_route_intent": {
             "status": PASS
-            if config.get("model") == "gpt-6.1-sol"
-            and config.get("model_reasoning_effort") == "medium"
+            if model_contract["status"] == PASS
+            and config.get("model") == model
+            and config.get("model_reasoning_effort") == effort
             else "FAIL",
             "evidence": "static config only",
         },
-        "actual_model": observed(evidence, "actual_model", "gpt-6.1-sol"),
-        "actual_reasoning": observed(evidence, "actual_reasoning_effort", "medium"),
+        "actual_model": observed(evidence, "actual_model", model),
+        "actual_reasoning": observed(evidence, "actual_reasoning_effort", effort),
         "approval_policy": observed(evidence, "approval_policy", "on-request"),
         "approvals_reviewer": observed(evidence, "approvals_reviewer", "auto_review"),
         "sandbox": observed(evidence, "sandbox_mode", "workspace-write"),
