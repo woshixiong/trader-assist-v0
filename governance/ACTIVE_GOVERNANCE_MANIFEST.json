@@ -27,7 +27,7 @@
     "execution_surface": "PER_TASK_SINGLE_SESSION",
     "choice": "CLOUD_OR_CLI_SET_IN_EXACT_PACKAGE",
     "default_model": {
-      "model": "gpt-6.1-sol",
+      "model": "gpt-6.3-astra",
       "reasoning": "medium"
     },
     "config": ".codex/config.toml",
